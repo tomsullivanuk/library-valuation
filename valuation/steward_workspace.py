@@ -2070,6 +2070,7 @@ _DOCUMENT = r"""<!doctype html>
       const section=(title,description)=>{const box=node("section",{class:"panel"});append(box,node("h2",{},title),node("p",{},description));append(main,box);return box;};
       const visit=section("Storage visit","Pull requested books and complete physical checks, one box at a time.");
       append(visit,routeLink("Open picks and checks","storage-visit","button-link"));
+      if(location.pathname.startsWith("/owner"))append(visit,node("p",{},"Back from storage? Organize pulled copies into recipient piles before delivery."),node("a",{href:"/owner/sort-pulled",class:"button-link secondary"},"Sort pulled books"));
       const library=section("Library & inventory","Browse the current collection or review historical catalog records.");
       const catalog=node("article",{class:"card"}),label=node("label",{for:"report-catalog-scope"},"Catalog scope"),scope=node("select",{id:"report-catalog-scope"});
       for(const [value,title] of [["present","Current inventory"],["history","Historical records"],["all","All records"]])append(scope,node("option",{value},title));

@@ -286,3 +286,16 @@ def test_draft_metadata_preserves_title_and_current_availability(server,monkeypa
  assert data['draft_books']['ref']['available'] is False
  assert json.loads(server('/api/me',who='owner@example.org')[1])['draft_books']=={}
  assert server('/api/list',data=dict(version=1,books=[],message='Notes'))[0]==200
+
+
+def test_sort_pulled_routes_owner_only_and_csrf(server,monkeypatch):
+ from valuation import pulled_sorting as sorting
+ called=[]
+ monkeypatch.setattr(sorting,'rows',lambda config:[])
+ monkeypatch.setattr(sorting,'save',lambda config,actor,body:called.append(body) or {'ok':True})
+ for path in ('/owner/sort-pulled','/owner/sort-pulled.js','/owner/api/sort-pulled'):
+  assert server(path)[0]==403
+  assert server(path,who='forged')[0]==403
+  assert server(path,who='owner@example.org')[0]==200
+ assert server('/owner/api/sort-pulled',who='owner@example.org',data={})[0]==403
+ assert not called

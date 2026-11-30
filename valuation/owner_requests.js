@@ -27,6 +27,7 @@ const searchLabel=text('label','Search books or messages',tools),search=text('in
 button(includeArchived?'Hide archived':'Show archived',()=>{includeArchived=!includeArchived;return render()},tools);
 button('Refresh',render,tools);
 button('Picking list / Storage visit',()=>{location.hash='#storage-visit'},tools);
+if(base) {const sorting=text('a','Sort pulled books',tools);sorting.href='/owner/sort-pulled';sorting.className='button-link';}
 
 const selected=new Map();let prepared=false,saving=false,bulkAction='approved';const bulk=text('section','',main);bulk.className='request-bulk';bulk.setAttribute('aria-label','Bulk decisions');const bulkTools=text('div','',bulk);bulkTools.className='request-tools';const bulkStatus=text('p','',bulk);bulkStatus.setAttribute('role','status');const messageLabel=text('label','Message to selected requesters (optional)',bulk),bulkMessage=text('textarea','',messageLabel);bulkMessage.maxLength=2000;bulkMessage.rows=3;const results=text('div','',bulk);let visible=[];
 const key=(row,item)=>row.id+':'+item.reference;

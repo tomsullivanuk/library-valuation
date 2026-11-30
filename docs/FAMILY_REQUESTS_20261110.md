@@ -101,3 +101,8 @@ Both interfaces check for status updates every 15 seconds while visible and on w
 Validation: 856 tests pass, including scoped message history, privacy-safe API responses, invalid-message validation and stale-version rejection. Script syntax and compilation checks pass. Live owner verification confirmed Book ascending sorting and a staged approval/copy selection leaving the existing Declined decision unchanged until save; the form was cancelled without a production write.
 
 Live Safari verification also confirmed the Submitted requests heading, “0 books awaiting submission” label and Book ascending sort. All existing request states were retained; no production decision or message was sent during verification.
+
+
+## Sorting pulled books (November 29, 2026)
+
+The owner’s post-storage workflow now includes **Sort pulled books**, linked from Reports → Storage visit and Requests (`/owner/sort-pulled`). Search title, author, or ISBN; view the assigned recipient and original copy/box; mark that copy sorted once placed in the recipient’s pile. Filter by recipient or To sort / Sorted / All pulled books, and undo a sorting mark if necessary. Only pulled copies still assigned and awaiting handover are shown. Sorting persists in the private request database, is owner-only, checks stale edits and current assignments, and is audited separately. It neither changes request approval/transfer status nor sends email. A new approval or reassignment cannot inherit an older sorting mark; transferred copies leave the active sorting page. Mark transferred in Requests at actual handover.

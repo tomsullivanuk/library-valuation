@@ -172,6 +172,16 @@ class App:
                         body=json.loads(self.rfile.read(length))
                     if path=='/owner' or path.startswith('/owner/'):
                         if email!=app.config['owner_email']:return self.reply(403,{'error':'Owner access required'})
+                        if path in {'/owner/sort-pulled','/owner/sort-pulled.js','/owner/api/sort-pulled'}:
+                            from valuation import pulled_sorting
+                            if path=='/owner/sort-pulled' and not write:return self.reply(200,pulled_sorting.page(),'text/html')
+                            if path=='/owner/sort-pulled.js' and not write:return self.reply(200,Path(__file__).with_name('pulled_sorting.js').read_text(),'text/javascript')
+                            if path=='/owner/api/sort-pulled':
+                                if write:
+                                    if self.headers.get('X-Library-Sort')!='1':return self.reply(403,{'error':'Open Sort pulled books before saving'})
+                                    return self.reply(200,pulled_sorting.save(app.config,email,body))
+                                return self.reply(200,dict(rows=pulled_sorting.rows(app.config)))
+                            return self.reply(404,{'error':'Not found'})
                         if path in {'/owner/email-history','/owner/email-history.csv'} and not write:
                             from valuation import email_history
                             params={k:v[0] for k,v in parse_qs(urlsplit(self.path).query).items()}
