@@ -155,3 +155,13 @@ def test_transfer_requires_approval_and_survives_backup(setup,tmp_path):
  assert o.decision(restored,ids[0],'ref')['transfer']['amount']=='35.00'
  assert restored.execute('SELECT count(*) FROM request_events').fetchone()[0]==2
  restored.close()
+
+
+def test_approval_requires_assignment_without_changing_blocked_request(setup):
+ db,catalog,facts,ids=setup
+ with pytest.raises(r.Conflict):o.update(db,'owner',action(ids[0],'approved'),facts)
+ assert o.decision(db,ids[0],'ref')['state']=='pending'
+ assert db.execute('SELECT count(*) FROM request_events').fetchone()[0]==0
+ o.update(db,'owner',action(ids[1],'approved',slot='hold:1'),facts)
+ assert o.decision(db,ids[1],'ref')['state']=='approved'
+ assert o.decision(db,ids[0],'ref')['state']=='pending'
