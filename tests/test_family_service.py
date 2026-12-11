@@ -299,3 +299,23 @@ def test_sort_pulled_routes_owner_only_and_csrf(server,monkeypatch):
   assert server(path,who='owner@example.org')[0]==200
  assert server('/owner/api/sort-pulled',who='owner@example.org',data={})[0]==403
  assert not called
+
+
+def test_request_reports_are_owner_only_and_sends_require_explicit_header(server,monkeypatch):
+ from valuation import user_request_reports as reports
+ paths=['/owner/request-reports','/owner/request-reports.js','/owner/api/request-reports?recipient=guest@example.org','/owner/api/request-report-users']
+ for path in paths:assert server(path)[0]==403
+ assert server('/owner/api/request-reports',data={})[0]==403
+ assert server('/owner/api/request-reports',who='owner@example.org',data={})[0]==403
+ assert server('/owner/api/request-reports',who='owner@example.org',data={},origin='https://evil.example')[0]==403
+ assert server('/owner/request-reports',who='owner@example.org')[0]==200
+ assert b'Email this report' in server('/owner/request-reports',who='owner@example.org')[1]
+ monkeypatch.setattr(reports,'preview',lambda c,address:dict(recipient=address,rows=[]))
+ assert json.loads(server(paths[2],who='owner@example.org')[1])['recipient']=='guest@example.org'
+ monkeypatch.setattr(reports,'queue',lambda c,actor,body:dict(state='queued',recipient=body['recipient']))
+ # The live owner route uses its own origin + explicit intent header, not the workspace token.
+ call=server.__closure__
+ # Exercise through a same-origin request to the running server using its bound address.
+ srv=next(cell.cell_contents for cell in call if isinstance(cell.cell_contents,ThreadingHTTPServer))
+ req=Request('http://127.0.0.1:'+str(srv.server_port)+'/owner/api/request-reports',data=json.dumps({'recipient':'guest@example.org'}).encode(),headers={'Host':'family.example','Origin':'https://family.example','Content-Type':'application/json','X-Library-Report':'1','Cf-Access-Jwt-Assertion':'owner@example.org'})
+ with urlopen(req) as response:assert json.loads(response.read())['state']=='queued'

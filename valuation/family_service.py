@@ -182,6 +182,19 @@ class App:
                                     return self.reply(200,pulled_sorting.save(app.config,email,body))
                                 return self.reply(200,dict(rows=pulled_sorting.rows(app.config)))
                             return self.reply(404,{'error':'Not found'})
+                        if path in {'/owner/request-reports','/owner/request-reports.js','/owner/api/request-reports','/owner/api/request-report-users'}:
+                            from valuation import user_request_reports as reports
+                            if not write:
+                                if path=='/owner/request-reports':return self.reply(200,reports.page(),'text/html')
+                                if path=='/owner/request-reports.js':return self.reply(200,Path(__file__).with_name('user_request_reports.js').read_text(),'text/javascript')
+                                if path=='/owner/api/request-report-users':return self.reply(200,dict(users=reports.users(app.config)))
+                                address=parse_qs(urlsplit(self.path).query).get('recipient',[''])[0]
+                                return self.reply(200,reports.preview(app.config,address))
+                            if path!='/owner/api/request-reports':return self.reply(404,{'error':'Not found'})
+                            if self.headers.get('X-Library-Report')!='1':return self.reply(403,{'error':'Open the request report before sending'})
+                            try:return self.reply(200,reports.queue(app.config,email,body))
+                            except store.Conflict:raise
+                            except ValueError as exc:return self.reply(400,{'error':str(exc)})
                         if path in {'/owner/email-history','/owner/email-history.csv'} and not write:
                             from valuation import email_history
                             params={k:v[0] for k,v in parse_qs(urlsplit(self.path).query).items()}

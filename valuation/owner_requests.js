@@ -26,6 +26,7 @@ const whoLabel=text('label','Requested by',tools),who=text('select','',whoLabel)
 const searchLabel=text('label','Search books or messages',tools),search=text('input','',searchLabel);search.type='search';search.value=query;search.placeholder='Title, author or message';
 button(includeArchived?'Hide archived':'Show archived',()=>{includeArchived=!includeArchived;return render()},tools);
 button('Refresh',render,tools);
+if(base){const reports=text('a','User request report',tools);reports.className='button-link';reports.href='/owner/request-reports';reports.onclick=()=>{reports.href='/owner/request-reports'+(who.value?'?recipient='+encodeURIComponent(who.value):'')}}
 button('Picking list / Storage visit',()=>{location.hash='#storage-visit'},tools);
 if(base) {const sorting=text('a','Sort pulled books',tools);sorting.href='/owner/sort-pulled';sorting.className='button-link';}
 
