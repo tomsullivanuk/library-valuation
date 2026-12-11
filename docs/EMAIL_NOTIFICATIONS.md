@@ -92,3 +92,8 @@ message. The existing durable outbox delivers the message, and **Email History â
 User request report** shows its acceptance status and saved text. Provider
 acceptance does not establish inbox delivery. Nothing is emailed simply by
 opening or downloading a report.
+
+Request reports use a shared styled table for the preview and HTML email, with
+book, author, current status, and request date columns. A summary and status key
+make the report easier to scan. HTML is escaped before rendering; emails retain
+a plain-text alternative. Previously sent reports remain unchanged in history.

@@ -247,3 +247,22 @@ def test_old_decisions_and_unchanged_edits_do_not_send_and_reversal_is_current(t
     with closing(r.connect(cfg['database'])) as db:
         messages=db.execute("SELECT * FROM notification_outbox WHERE id LIKE 'book-decision/%'").fetchall()
         assert len(messages)==1 and 'Current decision' in messages[0]['text'] and 'Superseded' not in messages[0]['text']
+
+
+def test_icloud_html_report_keeps_plain_text_alternative(monkeypatch):
+    from datetime import datetime,timezone
+    import smtplib
+    captured=[]
+    class SMTP:
+        def __init__(self,*args,**kwargs):pass
+        def ehlo(self):pass
+        def starttls(self,**kwargs):pass
+        def login(self,*args):pass
+        def send_message(self,message,**kwargs):captured.append(message);return {}
+        def close(self):pass
+    monkeypatch.setattr(smtplib,'SMTP',SMTP)
+    n.send_icloud({'smtp_username':'synthetic@icloud.com'},'synthetic',dict(sender='library@wearyfather.org',to=['reader@example.org'],subject='Report',text='Plain report',html='<table><tr><td>Book</td></tr></table>'),'id',datetime.now(timezone.utc),lambda:None)
+    message=captured[0]
+    assert message.get_content_type()=='multipart/alternative'
+    assert message.get_body(preferencelist=('plain',)).get_content().strip()=='Plain report'
+    assert '<table>' in message.get_body(preferencelist=('html',)).get_content()

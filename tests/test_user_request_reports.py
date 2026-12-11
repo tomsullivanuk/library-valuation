@@ -7,7 +7,7 @@ from valuation import user_request_reports as reports, family_owner as owner, fa
 
 @pytest.fixture
 def setup(tmp_path):
-    config=dict(database=str(tmp_path/'requests.sqlite'),owner_data_dir=str(tmp_path),origin='https://library.example',owner_email='owner@example.org',allowed_emails=['guest@example.org','other@example.org'],email_notifications={'enabled':True})
+    config=dict(database=str(tmp_path/'requests.sqlite'),owner_data_dir=str(tmp_path),origin='https://library.example',owner_email='owner@example.org',allowed_emails=['guest@example.org','other@example.org'],email_notifications={'enabled':True,'from':'library@example.org'})
     mail.initialize(config['database'])
     with closing(ledger.connect(config['database'])) as db:
         users.schema(db,config);owner.schema(db)
@@ -82,3 +82,26 @@ def test_undo_pull_and_transfer_correction_are_reflected(setup):
     with closing(ledger.connect(c['database'])) as db:
         owner.update(db,c['owner_email'],dict(submission=sid,reference='3',state='pending',version=2,correct_transfer=True,correction_reason='Test correction'),{'3':dict(copies=[dict(id='holding:3')])})
     assert reports.preview(c,'guest@example.org')['rows'][3]['status']=='Pending'
+
+
+def test_table_preview_and_queued_html_escape_book_and_recipient_text(setup):
+    c,sid=setup
+    with closing(ledger.connect(c['database'])) as db,db:
+        raw=json.loads(db.execute('SELECT payload FROM submissions WHERE id=?',(sid,)).fetchone()[0])
+        raw['books'][0]['title']='<img src=x onerror=alert(1)>'
+        raw['books'][0]['author']='A & B'
+        db.execute('UPDATE submissions SET payload=? WHERE id=?',(json.dumps(raw),sid))
+        db.execute("UPDATE family_users SET name='<script>Reader</script>' WHERE email='guest@example.org'")
+    report=reports.preview(c,'guest@example.org')
+    html=report['html']
+    assert '<table ' in html and '<thead' in html and '<tbody' in html
+    assert html.count('<tr ')==5
+    assert '&lt;img src=x onerror=alert(1)&gt;' in html and 'A &amp; B' in html
+    assert '<script>' not in html and '<img ' not in html
+    assert '&lt;script&gt;Reader&lt;/script&gt;' in html
+    result=reports.queue(c,c['owner_email'],dict(recipient=report['recipient'],fingerprint=report['fingerprint'],key='html-test'))
+    with closing(ledger.connect(c['database'])) as db:
+        payload=json.loads(db.execute('SELECT payload FROM notification_outbox WHERE id=?',(result['id'],)).fetchone()[0])
+    assert payload['html']==report['html']
+    assert payload['text']==report['text']
+    assert payload['to']==['guest@example.org']
