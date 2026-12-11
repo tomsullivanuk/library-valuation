@@ -11,7 +11,7 @@ from valuation.family_notifications import RECIPIENT, ZONE
 from valuation.family_requests import connect
 
 STATES={'queued':'Queued','sending':'Sending','sent':'Accepted for delivery','needs_review':'Needs attention','cancelled':'Cancelled'}
-TYPES={'registration':'Registration','book-decision':'Book request decision','request':'Request / message alert','visitors':'Daily visitor summary','other':'Other'}
+TYPES={'request-report':'User request report','registration':'Registration','book-decision':'Book request decision','request':'Request / message alert','visitors':'Daily visitor summary','other':'Other'}
 PATH='/owner/email-history'
 
 

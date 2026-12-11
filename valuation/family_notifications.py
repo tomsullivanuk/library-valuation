@@ -205,6 +205,7 @@ def send_icloud(mail, password, payload, key, first, mark_sending):
     message['Date'] = format_datetime(first)
     message['Message-ID'] = '<'+key+'@wearyfather.org>'
     message.set_content(payload['text'])
+    if payload.get('html'):message.add_alternative(payload['html'], subtype='html')
     # Apple's documented endpoint: mandatory TLS before authenticating. The
     # username is the full primary @icloud.com address, not the custom alias.
     smtp = smtplib.SMTP('smtp.mail.me.com', 587, timeout=20)
@@ -295,7 +296,7 @@ def tick(config, now=None, sender=None):
                     else:
                         import requests
                         response = requests.post('https://api.resend.com/emails', json={
-                            'from':payload['sender'], 'to':payload['to'], 'subject':payload['subject'], 'text':payload['text']},
+                            'from':payload['sender'], 'to':payload['to'], 'subject':payload['subject'], 'text':payload['text'], **({'html':payload['html']} if payload.get('html') else {})},
                             headers={'Authorization':'Bearer '+token, 'Idempotency-Key':key}, timeout=15)
                         response.raise_for_status()
                         provider_id = response.json()['id']

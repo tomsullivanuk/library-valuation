@@ -64,3 +64,36 @@ Apple references: [mail server settings](https://support.apple.com/en-us/102525)
 Owner Email History is available at `/owner/email-history` from Settings or the notification status page. It shows the recipient, subject/type, Central date/time, status, and expandable saved text, with recipient/date/status/type filters and a CSV export of every matching row (the HTML view pages at 100 rows). Only the owner may view or export it. The report covers application emails, not manually sent mail or Cloudflare login codes. Provider acceptance is not proof of inbox delivery. New records retain queue and acceptance times; legacy rows show first-attempt time or “Not recorded,” rather than inventing delivery timestamps. Sent payloads remain the source for the displayed recipient, sender, subject and body. CSV fields are escaped against spreadsheet formula execution.
 
 Reports and Settings organization (November 23, 2026): Email History is under Reports → Communications, and its return link leads to Reports. Settings keeps Email delivery configuration/health, Guest access connection, and Workspace & data. Reports separates live Storage visit and Library catalog tools from saved snapshots. The inventory workbook has a main collection card when current; stale or unavailable files remain in the collapsed saved-report archive. Report cards use short names, a purpose, saved date/format, and one download action, with limitations/provenance in Details. Existing report files and workflow shortcuts are preserved.
+
+## Per-user request-status reports
+
+In the remote owner workspace, open **Requests → User request report**, or use
+**Users → Request report** beside a person. Select the recipient and review the
+report before choosing **Email this report**. CSV download and Print / Save PDF
+are also available. If Requests is filtered to a person, its report link opens
+that person's report. The report always includes their complete submitted request
+history, regardless of the inbox status or archive filter; unsubmitted lists and
+non-reserving owner review picks are excluded. Repeated titles remain separate
+request entries with their original request dates.
+
+Status uses the same decision and saved pickup ledger as Requests: Pending,
+Approved, Pulled, Transferred (including legacy Collected), and Declined. Undoing
+a pickup or correcting a transfer is reflected on the next report refresh. No
+copy, request status, estimate, or access permission is changed by reporting.
+Recipient reports contain title, author, request date, and current status. They
+exclude locations, purchase records, valuations, private notes, correction
+reasons, and other users' requests.
+
+The report routes and send endpoint require the authenticated owner. Email sends
+also require the exact origin, JSON content type, and an explicit report header.
+Only an existing active user's own address can receive their report. A changed
+preview must be refreshed; retrying the same send key cannot enqueue a second
+message. The existing durable outbox delivers the message, and **Email History →
+User request report** shows its acceptance status and saved text. Provider
+acceptance does not establish inbox delivery. Nothing is emailed simply by
+opening or downloading a report.
+
+Request reports use a shared styled table for the preview and HTML email, with
+book, author, current status, and request date columns. A summary and status key
+make the report easier to scan. HTML is escaped before rendering; emails retain
+a plain-text alternative. Previously sent reports remain unchanged in history.
