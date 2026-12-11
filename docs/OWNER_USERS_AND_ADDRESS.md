@@ -72,9 +72,9 @@ Requests → choose Requested by → Picking list produces a read-only list of a
 
 ## Bulk permanent handover
 
-Filter Requests to Approved and the requester, select the books actually handed over, then Transfer selected. The existing assigned copies are retained and locked. Choose Gift or Sale, enter one optional shared message, and check the permanent-handover confirmation before Save transfers. Pulling books from storage alone is not a transfer. Bulk sales record no proceeds; use individual transfers when recording sale amounts.
+Filter Requests to Approved and the requester, select the books actually handed over, then Transfer selected. The existing assigned copies are retained and locked. Choose Gift or Sale, optionally enter a shared message, then click Record gifts or Record sales. There is no confirmation checkbox or second confirmation dialog. Pulling books from storage alone is not a transfer. Bulk sales record no proceeds; use individual transfers when recording sale amounts.
 
-Each save uses existing version checks and transfer accounting. Successful transfers refresh the active library; partial failures remain selected and offer Refresh library after transfers. Library/purchase history and correction records are preserved; Libib still requires a separate update. Browser verification used synthetic requests only, including blocked save without handover confirmation and three confirmed transfers. Full suite: 878 passing.
+Each save uses existing version checks and transfer accounting. Successful transfers refresh the active library; partial failures remain selected and offer Refresh library after transfers. Library/purchase history and correction records are preserved; Libib still requires a separate update. The original browser verification used synthetic requests only; the later simplified flow removes the handover checkbox while retaining explicit Gift / Sale selection and a single recording button. Full suite: 878 passing.
 
 ## Owner Library request status
 

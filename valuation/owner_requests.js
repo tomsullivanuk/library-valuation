@@ -44,13 +44,14 @@ function prepareEntry(entry){const {row,item}=entry;if(item.decision.state==='ap
 function updateBulk(){
  const ready=[...selected.values()].filter(readyEntry).length;
  bulkStatus.textContent=saving?'Saving decisions — keep this page open.':prepared?'Selected books are prepared only — not saved. '+ready+' ready; '+(selected.size-ready)+' blocked.':selected.size+' selected. Choose Review approvals to prepare copy assignments.';
+ if(prepared&&bulkAction==='transferred'&&!saving)bulkStatus.textContent=ready+' '+(ready===1?'book selected':'books selected')+' for transfer.';
  assignmentAlert.replaceChildren();assignmentAlert.hidden=!prepared||bulkAction!=='approved'||ready===selected.size;
  if(!assignmentAlert.hidden){text('p',(selected.size-ready)+(selected.size-ready===1?' book cannot':' books cannot')+' be approved until an available copy is assigned. Saving will approve the '+ready+(ready===1?' ready book':' ready books')+' and leave blocked books Pending:',assignmentAlert);const list=text('ul','',assignmentAlert);for(const entry of selected.values()){const issue=approvalIssue(entry);if(issue)text('li',entry.item.title+' — '+issue+'.',list);}}
- messageLabel.hidden=!prepared;bulkMessage.disabled=saving;transferLabel.hidden=!prepared||bulkAction!=='transferred';handoverLabel.hidden=transferLabel.hidden;transferKind.disabled=saving;handoverCheck.disabled=saving;saveBulk.hidden=!prepared;
- saveBulk.textContent=saving?'Saving…':(bulkAction==='approved'?'Approve & save ':bulkAction==='transferred'?'Save transfers: ':'Save declines: ')+ready+(bulkAction==='approved'?(ready===1?' ready book':' ready books'):(ready===1?' book':' books'));saveBulk.disabled=!ready||saving;saveBulk.dataset.unavailable=String(saveBulk.disabled);
+ messageLabel.hidden=!prepared;bulkMessage.disabled=saving;transferLabel.hidden=!prepared||bulkAction!=='transferred';transferKind.disabled=saving;saveBulk.hidden=!prepared;
+ saveBulk.textContent=saving?'Saving…':(bulkAction==='approved'?'Approve & save ':bulkAction==='transferred'?'Save transfers: ':'Save declines: ')+ready+(bulkAction==='approved'?(ready===1?' ready book':' ready books'):(ready===1?' book':' books'));if(bulkAction==='transferred'&&!saving)saveBulk.textContent=transferKind.value?'Record '+ready+' '+(transferKind.value==='gift'?(ready===1?'gift':'gifts'):(ready===1?'sale':'sales')):'Record transfers';saveBulk.disabled=!ready||saving||(bulkAction==='transferred'&&!transferKind.value);saveBulk.dataset.unavailable=String(saveBulk.disabled);
  approveBulk.disabled=!selected.size||saving||[...selected.values()].some(e=>e.item.decision.state!=='pending');approveBulk.dataset.unavailable=String(approveBulk.disabled);approveBulk.textContent='1. Review approvals ('+selected.size+')';
  declineBulk.disabled=!selected.size||saving||[...selected.values()].some(e=>e.item.decision.state!=='pending');declineBulk.dataset.unavailable=String(declineBulk.disabled);declineBulk.textContent='Review declines ('+selected.size+')';
- transferBulk.disabled=!selected.size||saving||[...selected.values()].some(e=>e.item.decision.state!=='approved');transferBulk.dataset.unavailable=String(transferBulk.disabled);transferBulk.textContent='Review transfers ('+selected.size+')';
+ transferBulk.disabled=!selected.size||saving||[...selected.values()].some(e=>e.item.decision.state!=='approved');transferBulk.dataset.unavailable=String(transferBulk.disabled);transferBulk.textContent='Transfer selected ('+selected.size+')';
  for(const control of tools.querySelectorAll('input,select,button'))control.disabled=saving;
  for(const control of bulkTools.querySelectorAll('button'))if(![approveBulk,declineBulk,transferBulk].includes(control))control.disabled=saving;
  editing=selected.size>0||saving;
@@ -59,13 +60,13 @@ button('Select All',()=>{if(saving)return;for(const entry of visible)if(eligible
 button('Clear All',()=>{if(saving)return;selected.clear();prepared=false;editing=false;draw()},bulkTools);
 const approveBulk=button('Approve selected',()=>{if(saving)return;prepared=true;bulkAction='approved';for(const entry of selected.values())prepareEntry(entry);draw()},bulkTools);
 const declineBulk=button('Decline selected',()=>{if(saving)return;prepared=true;bulkAction='declined';draw()},bulkTools);
-const transferBulk=button('Transfer selected',()=>{if(saving)return;prepared=true;bulkAction='transferred';handoverCheck.checked=false;for(const entry of selected.values())prepareEntry(entry);draw()},bulkTools);
-const transferLabel=text('label','Transfer type (applies to every selected book)',bulk),transferKind=text('select','',transferLabel);transferKind.setAttribute('aria-label','Bulk transfer type');text('option','Choose Gift or Sale',transferKind).value='';text('option','Gift',transferKind).value='gift';text('option','Sale (no proceeds recorded)',transferKind).value='sale';
-const handoverLabel=text('label','',bulk),handoverCheck=text('input','',handoverLabel);handoverCheck.type='checkbox';handoverLabel.append(document.createTextNode(' I confirm these assigned copies have permanently left my library.'));handoverCheck.setAttribute('aria-label','Confirm permanent handover');
+const transferBulk=button('Transfer selected',()=>{if(saving)return;prepared=true;bulkAction='transferred';for(const entry of selected.values())prepareEntry(entry);draw()},bulkTools);
+const transferLabel=text('label','Gift or Sale (for selected books)',bulk),transferKind=text('select','',transferLabel);transferKind.setAttribute('aria-label','Bulk transfer type');text('option','Choose Gift or Sale',transferKind).value='';text('option','Gift',transferKind).value='gift';text('option','Sale',transferKind).value='sale';
+const transferTools=text('div','',bulk);transferTools.className='request-tools';bulk.insertBefore(transferTools,bulkStatus);transferTools.append(transferLabel);transferKind.onchange=updateBulk;
 const saveBulk=button('Approve & save ready books',async()=>{
  const ready=[...selected.values()].filter(readyEntry);if(saving||!ready.length)return;
  const sharedMessage=bulkMessage.value,savedAction=bulkAction,kind=transferKind.value,verb=savedAction==='approved'?'approvals':savedAction==='declined'?'declines':'transfers';
- if(savedAction==='transferred'){if(!kind)throw Error('Choose Gift or Sale before saving transfers.');if(!handoverCheck.checked)throw Error('Confirm permanent handover before saving transfers.');}
+ if(savedAction==='transferred'&&!kind)throw Error('Choose Gift or Sale before recording transfers.');
  saving=true;results.replaceChildren();progress.hidden=false;progress.max=ready.length;progress.value=0;
  let saved=0,failed=0,processed=0;
  const showProgress=title=>{progress.value=processed;progressText.textContent='Saving '+verb+': '+processed+' of '+ready.length+' processed · '+saved+' saved · '+failed+' failed'+(title?' · Now saving: '+title:'');};
@@ -85,6 +86,8 @@ const saveBulk=button('Approve & save ready books',async()=>{
   if(savedAction==='transferred'&&saved)button('Refresh library after transfers',()=>location.reload(),results);
  }finally{saving=false;if(!selected.size)prepared=false;draw();}
 },bulk);
+transferTools.append(saveBulk);
+
 const count=text('p','',main);count.setAttribute('aria-live','polite');const wrap=text('div','',main);wrap.className='request-scroll';
 function draw(){
 wrap.replaceChildren();const entries=rows.flatMap(row=>row.items.map(item=>({row,item}))).filter(({row,item})=>(status==='all'||itemStatus(item)===status)&&(!person||row.email===person)&&[item.title,item.author,row.payload.message||''].join(' ').toLowerCase().includes(query.toLowerCase()));
@@ -102,7 +105,7 @@ const copy=text('td','',tr),select=text('select','',copy);select.setAttribute('a
 for(const c of item.copies){const opt=text('option',c.label+(c.assignment?' · '+displayState(c.assignment.status||c.assignment.state):''),select);opt.value=c.id;opt.disabled=!!c.assignment&&!(c.assignment.submission===row.id&&c.assignment.reference===item.reference);if(item.decision.slot===c.id)opt.selected=true}
 const historyCell=text('td','',tr);
 if(!archiveShown.has(row.id)&&row.items.every(x=>['declined','transferred','collected'].includes(x.decision.state))){archiveShown.add(row.id);button(row.archived?'Restore submission':'Archive submission',async()=>{await request('/api/request-archive',{submission:row.id,archived:!row.archived});await render()},historyCell)}
-const change=async(state,extra={})=>{if(state==='transferred'&&!confirm('Confirm that this assigned copy has permanently left your library as a '+extra.transfer_kind+'?'))return;await request('/api/family-requests',{submission:row.id,reference:item.reference,state,version:item.decision.version,slot:select.value,...extra});editing=false;if(state==='transferred'||extra.correct_transfer){location.reload();return}await render()};
+const change=async(state,extra={})=>{await request('/api/family-requests',{submission:row.id,reference:item.reference,state,version:item.decision.version,slot:select.value,...extra});editing=false;if(state==='transferred'||extra.correct_transfer){location.reload();return}await render()};
 if(['collected','transferred'].includes(item.decision.state)){select.disabled=true;text('small','Transferred'+(item.decision.transfer?' · '+item.decision.transfer.kind:''),actions);button('Correct transfer',showCorrection,actions)}else{
 const menu=text('select','',actions);menu.setAttribute('aria-label','Action for '+item.title);text('option','Choose action',menu).value='';
 select.disabled=true;
@@ -140,7 +143,7 @@ const label=text('label','Transfer type',form),kind=text('select','',label);kind
 const amountLabel=text('label','Amount received ($, optional)',form),amount=text('input','',amountLabel);amount.type='number';amount.min='0';amount.max='999999999.99';amount.step='.01';amountLabel.hidden=true;amount.disabled=true;
 kind.onchange=()=>{amountLabel.hidden=kind.value!=='sale';amount.disabled=kind.value!=='sale';if(kind.value!=='sale')amount.value=''};
 const notes=text('textarea','',text('label','Message to requester (optional)',form));notes.maxLength=2000;notes.setAttribute('aria-label','Message to requester');
-const save=text('button','Save transfer',form);save.type='submit';
+const save=text('button','Record transfer',form);save.type='submit';
 button('Cancel',()=>{editing=false;transferRow.hidden=true;draw()},form);
 form.onsubmit=async(e)=>{e.preventDefault();if(!form.reportValidity())return;save.disabled=true;try{await change('transferred',{transfer_kind:kind.value,sale_amount:amount.value,message:notes.value})}catch(err){text('p',err.message,td).setAttribute('role','alert')}finally{save.disabled=false}};
 kind.focus();
