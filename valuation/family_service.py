@@ -139,7 +139,8 @@ class App:
                 data=payload if isinstance(payload,bytes) else payload.encode() if isinstance(payload,str) else json.dumps(payload).encode()
                 self.send_response(status)
                 if kind=='text/csv':self.send_header('Content-Disposition','attachment; filename="library-email-history.csv"')
-                self.send_header('Content-Type',kind+'; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','no-referrer');self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'");self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
+                if kind=='application/vnd.openxmlformats-officedocument.wordprocessingml.document':self.send_header('Content-Disposition','attachment; filename="library-pick-list.docx"')
+                self.send_header('Content-Type',kind+('; charset=utf-8' if kind.startswith('text/') or kind=='application/json' else ''));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','no-referrer');self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'");self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
             def handle_request(self,write=False):
                 try:
                     hostname=self.headers.get('Host')
@@ -182,6 +183,15 @@ class App:
                                     return self.reply(200,pulled_sorting.save(app.config,email,body))
                                 return self.reply(200,dict(rows=pulled_sorting.rows(app.config)))
                             return self.reply(404,{'error':'Not found'})
+                        if path=='/owner/pick-list.docx':
+                            if write:return self.reply(405,{'error':'Download the pick list using its button'})
+                            from valuation import user_pick_lists as picks
+                            address=parse_qs(urlsplit(self.path).query).get('recipient',[''])[0]
+                            try:
+                                data=picks.pick_list(app.config,address)
+                                return self.reply(200,picks.word_document(data),picks.DOCX_TYPE)
+                            except store.Conflict:raise
+                            except ValueError as exc:return self.reply(400,{'error':str(exc)})
                         if path in {'/owner/request-reports','/owner/request-reports.js','/owner/api/request-reports','/owner/api/request-report-users'}:
                             from valuation import user_request_reports as reports
                             if not write:

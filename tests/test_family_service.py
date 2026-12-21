@@ -319,3 +319,24 @@ def test_request_reports_are_owner_only_and_sends_require_explicit_header(server
  srv=next(cell.cell_contents for cell in call if isinstance(cell.cell_contents,ThreadingHTTPServer))
  req=Request('http://127.0.0.1:'+str(srv.server_port)+'/owner/api/request-reports',data=json.dumps({'recipient':'guest@example.org'}).encode(),headers={'Host':'family.example','Origin':'https://family.example','Content-Type':'application/json','X-Library-Report':'1','Cf-Access-Jwt-Assertion':'owner@example.org'})
  with urlopen(req) as response:assert json.loads(response.read())['state']=='queued'
+
+
+def test_word_picklist_download_is_owner_only_binary_attachment(server,monkeypatch):
+ from valuation import user_pick_lists as picks
+ from io import BytesIO
+ from docx import Document
+ path='/owner/pick-list.docx?recipient=guest@example.org'
+ assert server(path)[0]==403
+ assert server(path,who='forged')[0]==403
+ assert server(path,who='owner@example.org',data={})[0]==405
+ monkeypatch.setattr(picks,'pick_list',lambda c,address:dict(name='Reader',email=address,generated_at='2026-12-10T12:00:00+00:00',entries=[dict(title='Book',author='Author',location='2A')]))
+ srv=next(cell.cell_contents for cell in server.__closure__ if isinstance(cell.cell_contents,ThreadingHTTPServer))
+ req=Request('http://127.0.0.1:'+str(srv.server_port)+path,headers={'Host':'family.example','Cf-Access-Jwt-Assertion':'owner@example.org'})
+ with urlopen(req) as response:
+  assert response.headers['Content-Type']==picks.DOCX_TYPE
+  assert 'attachment;' in response.headers['Content-Disposition']
+  assert response.headers['Cache-Control']=='no-store'
+  doc=Document(BytesIO(response.read()));assert doc.tables[0].rows[1].cells[1].text=='2A'
+ def empty(*args):raise ValueError('No approved books are awaiting retrieval for this user')
+ monkeypatch.setattr(picks,'pick_list',empty)
+ status,body=server(path,who='owner@example.org');assert status==400 and b'No approved books' in body

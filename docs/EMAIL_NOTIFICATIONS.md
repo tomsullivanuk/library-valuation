@@ -97,3 +97,29 @@ Request reports use a shared styled table for the preview and HTML email, with
 book, author, current status, and request date columns. A summary and status key
 make the report easier to scan. HTML is escaped before rendering; emails retain
 a plain-text alternative. Previously sent reports remain unchanged in history.
+
+### Word pick lists
+
+In **Requests → User request report**, select a user and choose **Word pick list**.
+The same report is also available through **Users → Request report**. The download
+is a native `.docx` checklist ordered naturally by the reserved copy's box label
+(for example, 2, 2A, 9, 10). Combined location labels remain as recorded. Each row
+contains a checkbox, assigned box, book title and author, and space for notes;
+repeated titles include the available edition identifiers. Table headers repeat
+on each page, and rows stay together for printing.
+
+Only approved reservations still awaiting retrieval are included. Already-pulled,
+transferred, declined and pending requests, drafts, and non-reserving review picks
+are excluded. Archived submissions remain eligible when they still have a current
+approval. Different assigned copies remain separate rows. An unrecorded location
+is shown at the end; an assignment missing from current inventory stops the
+export with an instruction to review Requests. No eligible requests means there
+is no pick-list download. Disabled users' outstanding reservations can still be
+printed by the owner.
+
+The owner-only `/owner/pick-list.docx` endpoint reads current records for each
+click and returns a private, non-cached Word attachment. It does not email the
+checklist, mark books pulled, transfer books, or change approvals. Values, purchase
+history, private notes, and other users' requests are excluded. `python-docx` is
+pinned in the application requirements; Word or LibreOffice is not needed on the
+server to generate downloads.
